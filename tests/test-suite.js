@@ -1,4 +1,4 @@
-import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?yellow-default-1';
+import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?initial-queue-default-1';
 import { timingSummary, phaseAt, planFromGreens } from '../js/signals.js';
 import { normalizeHour } from '../js/traffic-model.js';
 import { buildArrivalTrace, simulatePlan, queuedVehicleCountAt, APPROACH_TRAVEL_SECONDS } from '../js/simulator.js?arrival-start-2';
@@ -15,6 +15,14 @@ export async function runTests(){
     plan={greenA:60,greenB:35,yellowA:3,yellowB:3,allRedA:1,allRedB:1},
     obs={observedSeconds:3600,source:'test',approaches:Object.fromEntries(APPROACHES.map(a=>[a.id,{initialQueue:0,arrivals:0,departures:null,lanes:1,headwaySeconds:2}]))};
 
+  await test('Default queues are two in every direction across profiles and selected windows',()=>{
+    const profiles=makeDemoState().profiles;
+    for(const profile of profiles)for(let hour=0;hour<24;hour++){
+      for(const approach of APPROACHES)if(profile.observations[hour].approaches[approach.id].initialQueue!==2)throw Error(`${profile.dayType} ${hour}: ${approach.label} default queue is not two.`);
+      const start=hour*60+13,end=(start+60)%1440,window=observationForWindow(profile.observations,start,end);
+      for(const approach of APPROACHES)if(window.observation.approaches[approach.id].initialQueue!==2)throw Error(`${profile.dayType} ${start}: ${approach.label} window queue is not two.`);
+    }
+  });
   await test('Default yellow is one second in setup, optimizer constraints, and live baseline',()=>{
     const generated=planFromGreens(15,15,DEFAULT_CONSTRAINTS);
     if(DEFAULT_CONSTRAINTS.yellowA!==1||DEFAULT_CONSTRAINTS.yellowB!==1||BASELINE.yellowA!==1||BASELINE.yellowB!==1||generated.yellowA!==1||generated.yellowB!==1)throw Error('Yellow default is not one second in every timing source.');
