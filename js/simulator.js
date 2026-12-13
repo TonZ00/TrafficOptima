@@ -70,7 +70,7 @@ export function buildArrivalTrace(observation, horizon = 3600, seed = 271828) {
     lanes[a.id] = Array.from({ length: laneCount }, (_, lane) => ({
       initial: Math.floor(initialCount / laneCount) + (lane < initialCount % laneCount ? 1 : 0),
       initialWaits: ages.filter((_, i) => i % laneCount === lane),
-      arrivals: Array.from({ length: Math.ceil(n / laneCount) }, (_, i) => ((i * laneCount + lane) + 0.5) * horizon / Math.max(n, 1)).filter(t => t < horizon)
+      arrivals: Array.from({ length: Math.ceil(n / laneCount) }, (_, i) => (i * laneCount + lane) * horizon / Math.max(n, 1)).filter(t => t < horizon)
     }));
   }
   return {

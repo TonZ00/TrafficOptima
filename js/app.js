@@ -1,10 +1,10 @@
 import {uiIcon,decorateActions} from './ui.js';
 import {filterHelpTopics} from './help-content.js';
-import {APPROACHES,DAY_TYPES,getState,update,setHour,saveObservation,updateConstraints,markComputed,setAllComputed,setAppliedPlan,setSimulation,replaceFromImport,activateProfile} from './store.js?yellow-default-1';
+import {APPROACHES,DAY_TYPES,getState,update,setHour as setActiveHour,saveObservation,updateConstraints,markComputed,setAllComputed,setAppliedPlan,setSimulation,replaceFromImport,activateProfile} from './store.js?yellow-default-1';
 import {validateObservation,validateConstraints} from './validation.js';
 import {timingSummary,approachPhaseAt,signalDisplayForApproach,isPlanFeasible,cycleSeconds} from './signals.js?v=exclusive-approach-rotation-2';
 import {normalizeHour} from './traffic-model.js';
-import {buildArrivalTrace,simulatePlan,queuedVehicleCountAt} from './simulator.js';
+import {buildArrivalTrace,simulatePlan,queuedVehicleCountAt} from './simulator.js?v=arrival-start-1';
 import {optimizeHour,optimizeDay} from './optimizer.js';
 import {lineChart,barChart} from './charts.js';
 import {parseCSV,csvPreviewToObservations,observationCSV,scheduleCSV,sessionJSON,importSession,templateCSV,downloadFile} from './io.js';
@@ -15,6 +15,7 @@ import {formatMinuteOfDay,formatSimulationProgressLabel,parseTimeInput,observati
 const PAGES=[['overview','Overview','◫'],['traffic-data','Traffic Data','▤'],['intersection','Intersection Setup','⊞'],['simulation','Live Simulation','◉'],['optimizer','Signal Optimizer','◈'],['analytics','Analytics','▥'],['schedule','24-Hour Schedule','▦'],['reports','Reports','▧'],['help','Help & Guide','?']];
 const TITLES=Object.fromEntries(PAGES.map(([id,title])=>[id,title]));const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fmt=(x,d=1)=>x==null||!Number.isFinite(Number(x))?'—':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});const hourLabel=h=>`${String(h).padStart(2,'0')}:00 – ${String((h+1)%24).padStart(2,'0')}:00`;const clock=h=>new Date(2000,0,1,h,0).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
 let route=location.pathname.slice(1)||'overview';if(!TITLES[route])route='overview';let worker=null,runId=null,cancelled=false,dirty=false,draft=null,draftHour=null,importPreview=null,simTimer=null,capacityAssumption=false,skipMissing=false,scheduleFilter='all',helpSearch='',optimizerStartMinute=null,optimizerEndMinute=null;
+function setHour(hour){if(getState().activeHour!==hour){draft=null;draftHour=null}setActiveHour(hour)}
 if(!$('#csv-file'))document.body.insertAdjacentHTML('beforeend','<input id="csv-file" type="file" accept=".csv,text/csv" hidden><input id="json-file" type="file" accept=".json,application/json" hidden><div class="mobile-overlay" id="mobile-overlay"></div>');
 function titleCaseControlText(text){const conjunctions=new Set(['and','or','but','nor','for','yet','so']);let index=0;return text.replace(/[A-Za-z]+(?:['’][A-Za-z]+)*/g,word=>{const lower=word.toLowerCase();const isAcronym=word.length>1&&word===word.toUpperCase();if(isAcronym){index++;return word}const keepLower=index>0&&conjunctions.has(lower);index++;return keepLower?lower:lower.charAt(0).toUpperCase()+lower.slice(1)})}
 function capitalizeControls(root){if(!root)return;root.querySelectorAll('button,label').forEach(el=>{const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode())node.textContent=titleCaseControlText(node.textContent)})}

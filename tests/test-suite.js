@@ -1,10 +1,11 @@
 import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?yellow-default-1';
 import { timingSummary, phaseAt, planFromGreens } from '../js/signals.js';
 import { normalizeHour } from '../js/traffic-model.js';
-import { buildArrivalTrace, simulatePlan } from '../js/simulator.js';
+import { buildArrivalTrace, simulatePlan } from '../js/simulator.js?arrival-start-1';
 import { optimizeHour, compareCandidates } from '../js/optimizer.js';
 import { validateObservation, validateConstraints, validateImported } from '../js/validation.js';
 import { parseCSV, sessionJSON, importSession, templateCSV } from '../js/io.js';
+import { observationForWindow } from '../js/observation-window.js';
 export async function runTests(){
   const results=[],test=async(name,fn)=>{
     try{await fn();results.push({name,ok:true});}
@@ -42,6 +43,11 @@ export async function runTests(){
     const x=structuredClone(obs);x.approaches.north.arrivals=1;x.observedSeconds=1;
     const m=simulatePlan({plan,trace:buildArrivalTrace(x,1,3),normalized:normalizeHour(x,i,{constraints:c}),constraints:c});
     if(m.approaches.north.served||m.approaches.north.residual!==1||!m.conservation)throw Error('late arrival incorrectly served');
+  });
+  await test('Low-volume custom-window arrivals start immediately without changing the observed count',()=>{
+    const hours=Array.from({length:24},()=>structuredClone(obs));hours[7].approaches.north.arrivals=4;
+    const window=observationForWindow(hours,435,450),trace=buildArrivalTrace(window.observation,window.durationSeconds);
+    if(window.observation.approaches.north.arrivals!==1||trace.lanes.north[0].arrivals[0]!==0||trace.arrivalsTotal!==1)throw Error('custom-window arrival was delayed or lost');
   });
   await test('Waiting equals residence integral including unserved queue',()=>{
     const x=structuredClone(obs);x.approaches.north.initialQueue=1;x.approaches.north.arrivals=1;
