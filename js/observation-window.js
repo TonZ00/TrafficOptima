@@ -69,6 +69,7 @@ export function observationForWindow(observations, startMinute, endMinute) {
     cursor = segmentEnd;
   }
   for (const a of APPROACHES) {
+    rows[a.id].arrivals = Math.round(rows[a.id].arrivals);
     rows[a.id].headwaySeconds = Number.isFinite(serviceSeconds[a.id]) && serviceSeconds[a.id] > 0
       ? durationSeconds / serviceSeconds[a.id]
       : null;

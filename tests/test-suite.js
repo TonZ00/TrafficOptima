@@ -1,11 +1,11 @@
-import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?initial-queue-default-1';
+import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?tagbilaran-arrivals-1';
 import { timingSummary, phaseAt, planFromGreens } from '../js/signals.js';
 import { normalizeHour } from '../js/traffic-model.js';
 import { buildArrivalTrace, simulatePlan, queuedVehicleCountAt, APPROACH_TRAVEL_SECONDS } from '../js/simulator.js?arrival-start-2';
 import { optimizeHour, compareCandidates } from '../js/optimizer.js?v=initial-queue-2';
 import { validateObservation, validateConstraints, validateImported } from '../js/validation.js';
 import { parseCSV, sessionJSON, importSession, templateCSV } from '../js/io.js';
-import { observationForWindow } from '../js/observation-window.js';
+import { observationForWindow } from '../js/observation-window.js?tagbilaran-arrivals-1';
 export async function runTests(){
   const results=[],test=async(name,fn)=>{
     try{await fn();results.push({name,ok:true});}
@@ -21,6 +21,29 @@ export async function runTests(){
       for(const approach of APPROACHES)if(profile.observations[hour].approaches[approach.id].initialQueue!==2)throw Error(`${profile.dayType} ${hour}: ${approach.label} default queue is not two.`);
       const start=hour*60+13,end=(start+60)%1440,window=observationForWindow(profile.observations,start,end);
       for(const approach of APPROACHES)if(window.observation.approaches[approach.id].initialQueue!==2)throw Error(`${profile.dayType} ${start}: ${approach.label} window queue is not two.`);
+    }
+  });
+  await test('Hourly default arrivals match the Tagbilaran reference totals and peak-hour samples',()=>{
+    const expected={
+      'School day':[6030,5251,4474,3695,19450],
+      'Non-school weekday':[5454,4748,4047,3341,17590],
+      Saturday:[4919,4282,3648,3011,15860],
+      Sunday:[4877,4250,3615,2988,15730],
+      Holiday:[4166,3626,3089,2549,13430]
+    };
+    const morningSamples={
+      'School day':[508,443,377,312],
+      'Non-school weekday':[406,354,301,249],
+      Saturday:[242,211,179,148],
+      Sunday:[313,273,232,192],
+      Holiday:[267,232,198,163]
+    };
+    for(const profile of makeDemoState().profiles){
+      const sums=APPROACHES.map(a=>profile.observations.reduce((total,o)=>total+o.approaches[a.id].arrivals,0));
+      const actual=[...sums,sums.reduce((total,count)=>total+count,0)];
+      if(JSON.stringify(actual)!==JSON.stringify(expected[profile.dayType]))throw Error(`${profile.dayType} daily directional totals do not match the reference.`);
+      const sample=APPROACHES.map(a=>profile.observations[7].approaches[a.id].arrivals);
+      if(JSON.stringify(sample)!==JSON.stringify(morningSamples[profile.dayType]))throw Error(`${profile.dayType} 07:00 arrival values do not match the reference.`);
     }
   });
   await test('Default yellow is one second in setup, optimizer constraints, and live baseline',()=>{
@@ -56,6 +79,12 @@ export async function runTests(){
     const hours=Array.from({length:24},()=>structuredClone(obs));hours[7].approaches.north.arrivals=4;
     const window=observationForWindow(hours,435,450),trace=buildArrivalTrace(window.observation,window.durationSeconds);
     if(window.observation.approaches.north.arrivals!==1||trace.lanes.north[0].arrivals[0]!==APPROACH_TRAVEL_SECONDS||trace.arrivalsTotal!==1)throw Error('custom-window arrival was delayed or lost');
+  });
+  await test('Custom-window fractional arrivals are summed before rounding once per approach',()=>{
+    const hours=Array.from({length:24},()=>structuredClone(obs));
+    hours[7].approaches.north.arrivals=3;hours[8].approaches.north.arrivals=3;
+    const window=observationForWindow(hours,450,510);
+    if(window.observation.approaches.north.arrivals!==3)throw Error('partial hourly counts were rounded before aggregation.');
   });
   await test('Live simulation starts with exactly the configured initial queues across lanes',()=>{
     const x=structuredClone(obs);x.observedSeconds=900;x.approaches.north.initialQueue=3;x.approaches.north.arrivals=4;x.approaches.north.lanes=2;

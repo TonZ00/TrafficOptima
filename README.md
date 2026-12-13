@@ -14,7 +14,7 @@ Then open `http://localhost:3000`. In the managed preview workspace, the declare
 
 ## Use
 
-The app opens with a clearly labelled synthetic weekday demonstration. Its default initial queue is two vehicles on every approach across all profiles and observation windows; newly added observations use the same default. Choose an hour, edit approach observations in Traffic Data, and save the observation before optimizing. A missing observation stays missing; demo values are not silently used after deletion. Use the optimizer to compute a selected hour or the 24 hourly plans, inspect the bounded-search details, and explicitly apply a plan to simulation. The schedule, analytics and report pages show results from completed calculations. Import/export use explicit local files.
+The app opens with a clearly labelled synthetic weekday demonstration. Its default initial queue is two vehicles on every approach across all profiles and observation windows; newly added observations use the same default. Hourly synthetic arrivals follow the supplied Tagbilaran reference tables for five profiles; partial-hour windows prorate the overlapping hourly counts and round once per approach. These are estimated simulation inputs, not verified measured averages or official counts. Choose an hour, edit approach observations in Traffic Data, and save the observation before optimizing. A missing observation stays missing; demo values are not silently used after deletion. Use the optimizer to compute a selected hour or the 24 hourly plans, inspect the bounded-search details, and explicitly apply a plan to simulation. The schedule, analytics and report pages show results from completed calculations. Import/export use explicit local files.
 
 ## Model
 
