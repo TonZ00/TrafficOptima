@@ -1,4 +1,4 @@
-import { queuedVehicleCountAt } from './simulator.js';
+import { queuedVehicleCountAt, APPROACH_TRAVEL_SECONDS } from './simulator.js?v=arrival-start-2';
 import { approachCycleSeconds, approachPhaseAt, nextApproachGreen, signalDisplayForApproach } from './signals.js?v=exclusive-approach-rotation-2';
 import { chooseVehicleMovement, cornerTurnDurations, destinationApproach, destinationLanePoint, turnPathAroundCorner, turnPathThroughCenter } from './vehicle-routing.js';
 
@@ -121,7 +121,7 @@ function paint(canvas, options, elapsed) {
     { id:'west', orientation:'horizontal', heading:Math.PI/2, y:cy+roadH*.12, line:cx-roadW/2-18, dir:1, far:w },
     { id:'east', orientation:'horizontal', heading:-Math.PI/2, y:cy-roadH*.12, line:cx+roadW/2+18, dir:-1, far:0 }
   ];
-  const approachSeconds = 4.5;
+  const approachSeconds = APPROACH_TRAVEL_SECONDS;
   const crossSeconds = 5.5;
   const liveQueueCounts = {};
   for (let aIndex=0; aIndex<approaches.length; aIndex++) {

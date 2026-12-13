@@ -1,6 +1,6 @@
 import { isPlanFeasible, planFromGreens } from './signals.js';
 import { normalizeHour } from './traffic-model.js';
-import { buildArrivalTrace, simulatePlan } from './simulator.js';
+import { buildArrivalTrace, simulatePlan } from './simulator.js?v=arrival-start-2';
 
 export function compareCandidates(a,b){
   const maxWait=x=>Math.max(...Object.values(x.metrics.approaches).map(v=>v.longestWait||0));

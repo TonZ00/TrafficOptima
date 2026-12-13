@@ -1,8 +1,8 @@
 import { APPROACHES, makeDemoState, DEFAULT_CONSTRAINTS, BASELINE } from '../js/store.js?yellow-default-1';
 import { timingSummary, phaseAt, planFromGreens } from '../js/signals.js';
 import { normalizeHour } from '../js/traffic-model.js';
-import { buildArrivalTrace, simulatePlan } from '../js/simulator.js?arrival-start-1';
-import { optimizeHour, compareCandidates } from '../js/optimizer.js';
+import { buildArrivalTrace, simulatePlan, queuedVehicleCountAt, APPROACH_TRAVEL_SECONDS } from '../js/simulator.js?arrival-start-2';
+import { optimizeHour, compareCandidates } from '../js/optimizer.js?v=initial-queue-2';
 import { validateObservation, validateConstraints, validateImported } from '../js/validation.js';
 import { parseCSV, sessionJSON, importSession, templateCSV } from '../js/io.js';
 import { observationForWindow } from '../js/observation-window.js';
@@ -44,10 +44,15 @@ export async function runTests(){
     const m=simulatePlan({plan,trace:buildArrivalTrace(x,1,3),normalized:normalizeHour(x,i,{constraints:c}),constraints:c});
     if(m.approaches.north.served||m.approaches.north.residual!==1||!m.conservation)throw Error('late arrival incorrectly served');
   });
-  await test('Low-volume custom-window arrivals start immediately without changing the observed count',()=>{
+  await test('Low-volume custom-window vehicle appears on approach immediately without inflating the initial queue',()=>{
     const hours=Array.from({length:24},()=>structuredClone(obs));hours[7].approaches.north.arrivals=4;
     const window=observationForWindow(hours,435,450),trace=buildArrivalTrace(window.observation,window.durationSeconds);
-    if(window.observation.approaches.north.arrivals!==1||trace.lanes.north[0].arrivals[0]!==0||trace.arrivalsTotal!==1)throw Error('custom-window arrival was delayed or lost');
+    if(window.observation.approaches.north.arrivals!==1||trace.lanes.north[0].arrivals[0]!==APPROACH_TRAVEL_SECONDS||trace.arrivalsTotal!==1)throw Error('custom-window arrival was delayed or lost');
+  });
+  await test('Live simulation starts with exactly the configured initial queues across lanes',()=>{
+    const x=structuredClone(obs);x.observedSeconds=900;x.approaches.north.initialQueue=3;x.approaches.north.arrivals=4;x.approaches.north.lanes=2;
+    const trace=buildArrivalTrace(x,900,20),m=simulatePlan({plan,trace,normalized:normalizeHour(x,i,{constraints:c}),constraints:c,includeVehicleTimeline:true});
+    if(queuedVehicleCountAt(m.vehicleTimeline.north,0)!==3||m.directionSeries.north[0].queue!==3||m.approaches.north.arrivals!==4||!m.conservation)throw Error('initial or arriving vehicle totals are inconsistent');
   });
   await test('Waiting equals residence integral including unserved queue',()=>{
     const x=structuredClone(obs);x.approaches.north.initialQueue=1;x.approaches.north.arrivals=1;

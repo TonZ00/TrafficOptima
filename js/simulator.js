@@ -2,6 +2,7 @@ import { timingSummary, isPlanFeasible, approachCycleSeconds, approachGreenWindo
 import { APPROACHES } from './store.js';
 
 const CROSSING_CLEAR_SECONDS = 5.5;
+export const APPROACH_TRAVEL_SECONDS = 4.5;
 
 export function queuedVehicleCountAt(timeline, elapsed) {
   if (!Array.isArray(timeline)) return 0;
@@ -64,13 +65,17 @@ export function buildArrivalTrace(observation, horizon = 3600, seed = 271828) {
     const d = observation.approaches[a.id];
     const n = Math.max(0, Math.round(Number(d.arrivals) * horizon / Number(observation.observedSeconds || horizon)));
     const laneCount = Math.max(1, Number(d.lanes) || 1);
+    const arrivalOffset = n ? Math.min(APPROACH_TRAVEL_SECONDS, horizon / (2 * n)) : 0;
     const initialCount = Math.max(0, Number(d.initialQueue || 0));
     const ages = Array.isArray(d.initialWaits) ? d.initialWaits.slice(0, initialCount) : Array(initialCount).fill(0);
     while (ages.length < initialCount) ages.push(0);
     lanes[a.id] = Array.from({ length: laneCount }, (_, lane) => ({
       initial: Math.floor(initialCount / laneCount) + (lane < initialCount % laneCount ? 1 : 0),
       initialWaits: ages.filter((_, i) => i % laneCount === lane),
-      arrivals: Array.from({ length: Math.ceil(n / laneCount) }, (_, i) => (i * laneCount + lane) * horizon / Math.max(n, 1)).filter(t => t < horizon)
+      arrivals: Array.from({ length: Math.ceil(n / laneCount) }, (_, i) => {
+        const index = i * laneCount + lane;
+        return arrivalOffset + index * (horizon - arrivalOffset) / Math.max(n, 1);
+      }).filter(t => t < horizon)
     }));
   }
   return {
