@@ -1,0 +1,3 @@
+import { optimizeHour, optimizeDay } from './optimizer.js';
+let cancelledRunId=null;
+self.onmessage=async event=>{const msg=event.data||{};if(msg.type==='cancel'){cancelledRunId=msg.runId;return;}if(msg.type!=='optimize')return;const {payload,runId,mode}=msg;cancelledRunId=null;const cancelled=()=>cancelledRunId===runId;const progress=data=>self.postMessage({type:'progress',runId,data});try{const result=await(mode==='day'?optimizeDay({...payload,runId,progress,cancelled}):optimizeHour({...payload,runId,progress,cancelled}));self.postMessage({type:'result',runId,result});}catch(error){self.postMessage({type:'error',runId,error:{message:error?.message||'Optimization failed.'}});}};

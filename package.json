@@ -1,0 +1,10 @@
+{
+  "name": "trafficoptima",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/node-tests.mjs",
+    "serve": "python tools/preview_server.py 3000"
+  }
+}

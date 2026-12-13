@@ -1,0 +1,3 @@
+import { runTests } from './test-suite.js?v=7';
+const button=document.querySelector('#run'),host=document.querySelector('#results');
+button.addEventListener('click',async()=>{button.disabled=true;host.innerHTML='<p>Running deterministic engine tests…</p>';try{const results=await runTests();host.innerHTML=`<section class="card"><h2>Test results</h2>${results.map(r=>`<div class="metric-line"><b class="${r.ok?'good-text':'bad-text'}">${r.ok?'PASS':'FAIL'} · ${r.name}</b><span>${r.error||''}</span></div>`).join('')}<p>${results.filter(r=>r.ok).length} / ${results.length} checks passed</p></section>`;}catch(e){host.textContent=`Test runner failed: ${e.message}`;}finally{button.disabled=false;}});
